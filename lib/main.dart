@@ -1,149 +1,29 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cloud_functions/cloud_functions.dart';
+import 'package:alfood_dev/bloc_state_management/blocs/track_bloc.dart';
+import 'package:alfood_dev/bloc_state_management/events/tracks_event.dart';
+import 'package:alfood_dev/provider_state_management/pages/screen_for_widget_testing.dart';
 import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
-import 'package:get/get.dart';
-
-import 'controllers/admin_controller.dart';
-import 'controllers/alcoholic_controller.dart';
-import 'controllers/competition_controller.dart';
-import 'controllers/location_controller.dart';
-
-import 'controllers/post_controller.dart';
-import 'controllers/hosting_area_controller.dart';
-import 'controllers/group_controller.dart';
-
-import 'controllers/shared_resources_controller.dart';
-import 'firebase_options.dart';
-import 'screens/utils/start_screen.dart';
 
 import 'package:firebase_phone_auth_handler/firebase_phone_auth_handler.dart';
 
 import 'package:flutter_native_splash/flutter_native_splash.dart';
+import 'package:provider/provider.dart';
 
-// Branching Strategy - Trunk-Based Dev
-/* 
-  9687856170 4214
-  FNB ACC No 63117824359
-  My WhatsApp 0725918032
-  ***********Currently Start***********
-  Qonsi
-  Mahlabekufeni (both)
-  Nsukumbili
-  ***********Currently Start***********
-
-  ***********To Find Start***********
-
-  ***********To Find End***********
-
-  ***********Phone Numbers Start***********
-
-   Alco - Insanely attractive girls deliver.
-   Alparty - We host a house party for them.
-   Alfood - Same as alco, instead of alcohol it food though.
-   Alfurn - Same as alco, instead of alcohol it furniture though.
-   
-   Mashinga 0810639987
-   Mlu NERD 0842457343
-   Crouch 0762816517
-   Njabulo 0835367834
-   Mafungwashe, 0766915230
-   Majali 0823201656
-   Tata 0714294940
-   Msizi Dle 0782578628
-   Cebo 0658040676
-   Zee 0749650051
-   Luke 0605246154
-   Math tutor 0728044157
-   mayise 0725704960
-   menzi lawyer to be 0729372478
-   wits boi sanele 0768019418
-   ***********Phone Numbers End***********
-*/
+import 'provider_state_management/notifiers/track_change_notifier.dart'
+    show TrackChangeNotifier;
+import 'provider_state_management/model/tracks/track.dart';
+import 'provider_state_management/pages/publish_widget.dart';
+import 'provider_state_management/pages/start_screen.dart';
+import 'provider_state_management/services/track_service.dart';
 
 // Testing framework(mocha) not yet intalled.
 Future main() async {
   // WidgetsFlutterBinding.ensureInitialized();
-  // 0698224312 dantee
   WidgetsBinding widgetsBinding = WidgetsFlutterBinding.ensureInitialized();
   FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
 
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  ).then((value) {
-    final firestore = FirebaseFirestore.instance;
-    final functions = FirebaseFunctions.instance;
-    final storage =
-        FirebaseStorage
-            // .instance.ref();
-            .instanceFor(bucket: "gs://alco-dev-15405.firebasestorage.app")
-            // .instanceFor(bucket: "gs://alcoholic-expressions.appspot.com/")
-            .ref();
-
-    final auth = FirebaseAuth.instance;
-
-    Get.put(
-      AlcoholicController(
-        firestore: firestore,
-        functions: functions,
-        storage: storage,
-        auth: auth,
-      ),
-    );
-    Get.put(
-      AdminController(
-        firestore: firestore,
-        functions: functions,
-        storage: storage,
-        auth: auth,
-      ),
-    );
-    Get.put(
-      PostController(
-        firestore: firestore,
-        functions: functions,
-        storage: storage,
-        auth: auth,
-      ),
-    );
-    Get.put(
-      LocationController(
-        firestore: firestore,
-        functions: functions,
-        storage: storage,
-        auth: auth,
-      ),
-    );
-
-    Get.put(
-      GroupController(
-        firestore: firestore,
-        functions: functions,
-        storage: storage,
-        auth: auth,
-      ),
-    );
-
-    Get.put(
-      HostingAreaController(
-        firestore: firestore,
-        functions: functions,
-        storage: storage,
-        auth: auth,
-      ),
-    );
-    Get.put(
-      CompetitionController(
-        firestore: firestore,
-        functions: functions,
-        storage: storage,
-        auth: auth,
-      ),
-    );
-  });
-  Get.put(SharedResourcesController());
-  /*
+  await Firebase.initializeApp().then((value) {
+    /*
   // Ideal time to initialize
   await FirebaseAuth.instance.useAuthEmulator('127.0.0.1', 9099);
   await FirebaseStorage //.instance
@@ -153,13 +33,14 @@ Future main() async {
   FirebaseFunctions.instance.useFunctionsEmulator('127.0.0.1', 5001);
   FirebaseFirestore.instance.useFirestoreEmulator('127.0.0.1', 8080); */
 
-  runApp(MyApplication());
+    runApp(MyApplication());
+  });
 }
 
-class MyApplication extends StatefulWidget {
+class MyApplication extends StatelessWidget {
   MyApplication({super.key});
 
-  static String title = 'Alco';
+  static String title = 'Just Dance';
 
   static double backArrowFontSize = 20;
   static Color backArrowColor = Colors.blue;
@@ -233,37 +114,27 @@ class MyApplication extends StatefulWidget {
   static double playCompetitionIconFontSize = 75;
   static double alarmIconFontSize = 60;
 
-  @override
-  State<MyApplication> createState() => _MyApplicationState();
-}
+  // Suppose to create it once and pass it down in the widget tree.
+  final TracksBloc tracksBloc = TracksBloc();
 
-class _MyApplicationState extends State<MyApplication> {
+  /*
   @override
-  void initState() {
-    // This method execute only when this state is created for the first time.
-    // It get executed befor the build method.
-    super.initState();
-    // whenever your initialization is completed, remove the splash screen:
-    FlutterNativeSplash.remove();
-  }
+  void dispose() {
+    tracksBloc.dispose();
+  } */
 
   @override
   Widget build(BuildContext context) {
     return FirebasePhoneAuthProvider(
-      child: GetMaterialApp(
+      child: MaterialApp(
         debugShowCheckedModeBanner: false,
-        title: 'Alco',
+        title: 'Just Dance',
         theme: ThemeData(
           primaryColor: const Color.fromARGB(115, 231, 195, 214),
           secondaryHeaderColor: const Color.fromARGB(115, 231, 195, 214),
         ),
 
-        // Make sure to create a draw given there are groups belonging to the host's location.
-        home: StartScreen(),
-        // home: AdminRegistrationWidget()
-        // home: LoginWidget(forAdmin: true),
-        // home: AlcoholicRegistrationWidget(),
-        // home: PastPostCreationWidget()
+        home: ScreenForWidgetTesting(),
       ),
     );
   }
